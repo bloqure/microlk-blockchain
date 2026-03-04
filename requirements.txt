@@ -1,0 +1,6 @@
+flask
+flask-cors
+ecdsa
+requests
+waitress
+pynacl

@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Microlk Block Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Outfit', sans-serif; background: #030712; color: #f3f4f6; overflow-x: hidden; }
+        
+        /* Animated Background Orbs */
+        .bg-orb { position: absolute; border-radius: 50%; filter: blur(100px); z-index: -1; animation: float 20s infinite alternate ease-in-out; }
+        .orb-1 { width: 400px; height: 400px; background: rgba(59, 130, 246, 0.2); top: -100px; left: -100px; }
+        .orb-2 { width: 500px; height: 500px; background: rgba(168, 85, 247, 0.15); bottom: -200px; right: -100px; animation-delay: -5s; }
+        @keyframes float { 0% { transform: translate(0, 0); } 100% { transform: translate(50px, 50px); } }
+
+        /* Glassmorphism */
+        .glass { background: rgba(17, 24, 39, 0.6); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.05); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .glass-input { background: rgba(0, 0, 0, 0.4); border: 1px solid rgba(255, 255, 255, 0.1); color: white; transition: all 0.3s ease; }
+        .glass-input:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 20px rgba(59, 130, 246, 0.3); }
+
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 10px; }
+    </style>
+</head>
+<body class="min-h-screen relative p-4 md:p-8 pt-24">
+
+    <nav class="fixed top-4 left-1/2 -translate-x-1/2 z-50 glass px-3 py-2 flex gap-2 text-sm">
+        <a href="/wallet" class="px-3 py-2 rounded-lg hover:bg-white/10 text-gray-200">Wallet</a>
+        <a href="/explorer" class="px-3 py-2 rounded-lg bg-blue-600 text-white font-bold">Explorer</a>
+        <a href="/pool" class="px-3 py-2 rounded-lg hover:bg-white/10 text-gray-200">Pool</a>
+    </nav>
+
+    <!-- Background Orbs -->
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+
+    <!-- Header & Search -->
+    <div class="max-w-6xl mx-auto mb-12 mt-8 text-center">
+        <div class="inline-flex items-center gap-3 bg-blue-500/10 border border-blue-500/20 px-4 py-2 rounded-full mb-6">
+            <div class="w-2.5 h-2.5 bg-blue-500 rounded-full animate-ping"></div>
+            <span class="text-blue-400 font-bold text-xs tracking-widest uppercase">Microlk Mainnet Live</span>
+        </div>
+        <h1 class="text-5xl font-black mb-4 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-500">Microlk Explorer</h1>
+        <p class="text-gray-400 mb-10">Search the blockchain for Addresses, Transactions, and Blocks.</p>
+
+        <!-- Search Bar -->
+        <div class="relative max-w-3xl mx-auto">
+            <input type="text" id="searchInput" class="w-full glass-input rounded-2xl py-5 px-6 text-lg" placeholder="Search by Wallet Address (MLK_...) or TXID Hash...">
+            <button onclick="searchQuery()" class="absolute right-3 top-3 bottom-3 bg-blue-600 hover:bg-blue-500 text-white font-bold px-8 rounded-xl transition shadow-[0_0_15px_rgba(59,130,246,0.4)]">Search</button>
+        </div>
+    </div>
+
+    <!-- Search Result Section (Hidden by default) -->
+    <div id="searchResult" class="max-w-6xl mx-auto mb-12 hidden">
+        <div class="glass p-8 border-l-4 border-yellow-500 relative">
+            <button onclick="document.getElementById('searchResult').classList.add('hidden')" class="absolute top-4 right-6 text-gray-500 hover:text-red-400 text-xl font-bold">✕</button>
+            <h2 class="text-2xl font-bold text-yellow-400 mb-4 flex items-center gap-2">🔍 Search Result</h2>
+            <div id="resultContent" class="space-y-3">
+                <!-- Injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Stats & Latest Blocks Grid -->
+    <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Left Side: Network Stats -->
+        <div class="space-y-6">
+            <div class="glass p-6 flex items-center justify-between hover:bg-white/5 transition">
+                <div>
+                    <p class="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">Network Height</p>
+                    <h3 class="text-3xl font-black text-white" id="statBlocks">0</h3>
+                </div>
+                <div class="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center text-blue-400 text-2xl">📦</div>
+            </div>
+
+            <div class="glass p-6 flex items-center justify-between hover:bg-white/5 transition">
+                <div>
+                    <p class="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">Circulating Supply</p>
+                    <h3 class="text-3xl font-black text-white"><span id="statSupply">0</span> <span class="text-sm text-purple-400">MLK</span></h3>
+                </div>
+                <div class="w-12 h-12 bg-purple-500/20 rounded-xl flex items-center justify-center text-purple-400 text-2xl">💰</div>
+            </div>
+
+            <div class="glass p-6 flex items-center justify-between hover:bg-white/5 transition">
+                <div>
+                    <p class="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">CPU Iterations (Diff)</p>
+                    <h3 class="text-3xl font-black text-white" id="statDiff">0</h3>
+                </div>
+                <div class="w-12 h-12 bg-green-500/20 rounded-xl flex items-center justify-center text-green-400 text-2xl">⚙️</div>
+            </div>
+
+            <div class="glass p-6 hover:bg-white/5 transition">
+                <p class="text-xs text-gray-400 font-bold uppercase tracking-wider mb-1">P2P Network</p>
+                <h3 class="text-2xl font-black text-white"><span id="peerHealthy">0</span>/<span id="peerTotal">0</span> healthy</h3>
+                <p class="text-xs text-red-400 mt-1">Banned: <span id="peerBanned">0</span></p>
+                <p class="text-[10px] text-gray-500 mt-2 break-all">Node: <span id="nodeId">-</span></p>
+            </div>
+        </div>
+
+        <!-- Right Side: Latest Blocks Table -->
+        <div class="lg:col-span-2 glass p-8 flex flex-col h-[500px]">
+            <h2 class="text-xl font-bold mb-6 text-white flex items-center gap-2">Live Block Ledger</h2>
+            
+            <div class="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="text-gray-500 text-xs uppercase tracking-wider border-b border-gray-800">
+                            <th class="pb-3 font-medium">Height</th>
+                            <th class="pb-3 font-medium">Time</th>
+                            <th class="pb-3 font-medium">Miner / Node</th>
+                            <th class="pb-3 font-medium text-right">Reward</th>
+                        </tr>
+                    </thead>
+                    <tbody id="blockTable" class="divide-y divide-gray-800">
+                        <!-- Blocks Injected Here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API = window.location.origin;
+
+        // Fetch Live Network Data
+        async function fetchNetworkData() {
+            try {
+                let res = await fetch(`${API}/api/explorer/data`);
+                let data = await res.json();
+                
+                // Update Stats
+                document.getElementById('statBlocks').innerText = data.blocks.length.toLocaleString();
+                document.getElementById('statSupply').innerText = (10000000 + data.total_mined).toLocaleString(undefined, {minimumFractionDigits: 2});
+                
+                // Update Table (Only show latest 20 blocks to prevent lag)
+                let recentBlocks = data.blocks.slice(0, 20);
+                document.getElementById('blockTable').innerHTML = recentBlocks.map(b => `
+                    <tr class="hover:bg-white/5 transition group">
+                        <td class="py-4 font-mono font-bold text-blue-400">#${b.index}</td>
+                        <td class="py-4 text-xs text-gray-400">${new Date(b.timestamp * 1000).toLocaleTimeString()}</td>
+                        <td class="py-4">
+                            <span class="bg-gray-800 text-gray-300 text-[10px] px-2 py-1 rounded border border-gray-700 uppercase mr-2">${b.miner_type}</span>
+                            <span class="text-xs text-gray-500 font-mono w-24 inline-block truncate align-middle" title="${b.miner_type == 'GENESIS' ? 'MLK_TEAM_WALLET' : b.transactions[0]?.recipient}">${b.miner_type == 'GENESIS' ? 'MLK_TEAM_WALLET' : b.transactions[0]?.recipient || 'Unknown'}</span>
+                        </td>
+                        <td class="py-4 text-right font-bold text-green-400">+${b.block_reward ? b.block_reward.toFixed(2) : '0.00'} MLK</td>
+                    </tr>
+                `).join('');
+
+                // Get difficulty from pool stats
+                let poolRes = await fetch(`${API}/api/pool/stats`);
+                let poolData = await poolRes.json();
+                document.getElementById('statDiff').innerText = (poolData.iterations / 1000).toFixed(1) + "k";
+
+                let p2pRes = await fetch(`${API}/api/p2p/status`);
+                if (p2pRes.ok) {
+                    let p2p = await p2pRes.json();
+                    document.getElementById('peerTotal').innerText = p2p.total || 0;
+                    document.getElementById('peerHealthy').innerText = p2p.healthy || 0;
+                    document.getElementById('peerBanned').innerText = p2p.banned || 0;
+                    document.getElementById('nodeId').innerText = p2p.node_id || '-';
+                }
+
+            } catch (e) {
+                console.error("Network Sync Error");
+            }
+        }
+
+        // Search Engine Logic (Etherscan Style)
+        async function searchQuery() {
+            let query = document.getElementById('searchInput').value.trim();
+            if(!query) return;
+
+            let resBox = document.getElementById('searchResult');
+            let content = document.getElementById('resultContent');
+            resBox.classList.remove('hidden');
+            content.innerHTML = '<p class="text-gray-400 animate-pulse">Searching Microlk Blockchain...</p>';
+
+            try {
+                // 1. Is it a Wallet Address? (Starts with MLK_)
+                if(query.startsWith("MLK_")) {
+                    let balRes = await fetch(`${API}/api/history/${query}`);
+                    if(!balRes.ok) throw "Not Found";
+                    let balData = await balRes.json();
+                    
+                    content.innerHTML = `
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase">Wallet Address</p>
+                                <p class="font-mono text-white text-sm break-all">${query}</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs text-gray-500 uppercase">Total Balance</p>
+                                <p class="font-black text-2xl text-green-400">${balData.balance.toFixed(4)} MLK</p>
+                            </div>
+                        </div>
+                        <p class="text-gray-400 text-sm mt-4 border-t border-gray-700 pt-2">Total Transactions: <span class="text-white font-bold">${balData.history.length}</span></p>
+                    `;
+                    return;
+                }
+
+                // 2. Is it a TXID? (Search through all blocks)
+                let chainRes = await fetch(`${API}/api/explorer/data`);
+                let chainData = await chainRes.json();
+                let foundTx = null;
+                let foundBlock = null;
+
+                for(let block of chainData.blocks) {
+                    for(let tx of block.transactions) {
+                        if(tx.txid === query) { foundTx = tx; foundBlock = block.index; break; }
+                    }
+                    if(foundTx) break;
+                }
+
+                if(foundTx) {
+                    content.innerHTML = `
+                        <div class="space-y-2 text-sm">
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">Transaction ID:</span> <span class="font-mono text-purple-400 break-all ml-4">${foundTx.txid}</span></p>
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">Status:</span> <span><span class="bg-green-500/20 text-green-400 px-2 py-1 rounded text-xs font-bold mr-2">CONFIRMED</span> (Block #${foundBlock})</span></p>
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">Timestamp:</span> <span class="text-gray-300">${new Date(foundTx.timestamp * 1000).toLocaleString()}</span></p>
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">From:</span> <span class="font-mono text-gray-400 truncate w-48">${foundTx.sender}</span></p>
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">To:</span> <span class="font-mono text-gray-400 truncate w-48">${foundTx.recipient}</span></p>
+                            <p class="flex justify-between border-b border-gray-800 pb-2"><span class="text-gray-500">Amount Transferred:</span> <span class="text-xl font-bold text-white">${foundTx.amount} MLK</span></p>
+                            <p class="flex justify-between"><span class="text-gray-500">Network Gas Fee:</span> <span class="text-gray-400">${foundTx.fee || 0} MLK</span></p>
+                        </div>
+                    `;
+                } else {
+                    content.innerHTML = `<p class="text-red-400 font-bold">❌ No matching Wallet Address or Transaction Hash found on the network.</p>`;
+                }
+            } catch (e) {
+                content.innerHTML = `<p class="text-red-400 font-bold">❌ Error connecting to node or invalid input.</p>`;
+            }
+        }
+
+        // Live refresh every 3 seconds
+        setInterval(fetchNetworkData, 3000);
+        fetchNetworkData();
+    </script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Microlk Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Space Grotesk', sans-serif; background: #020617; color: white; }
+        .glass { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(56, 189, 248, 0.1); border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .text-glow { text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+    </style>
+</head>
+<body class="p-4 md:p-10 pt-24 relative">
+    <nav class="fixed top-4 left-1/2 -translate-x-1/2 z-50 glass px-3 py-2 flex gap-2 text-sm">
+        <a href="/wallet" class="px-3 py-2 rounded-lg hover:bg-white/10 text-gray-200">Wallet</a>
+        <a href="/explorer" class="px-3 py-2 rounded-lg hover:bg-white/10 text-gray-200">Explorer</a>
+        <a href="/pool" class="px-3 py-2 rounded-lg bg-blue-600 text-white font-bold">Pool</a>
+    </nav>
+    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full max-w-2xl h-64 bg-blue-600 rounded-full blur-[150px] opacity-20 -z-10"></div>
+
+    <header class="text-center mb-16 mt-8">
+        <h1 class="text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-cyan-300 text-glow mb-4">Microlk Nexus Pool</h1>
+        <p class="text-gray-400">Public Explorer & Decentralized Mining Network</p>
+    </header>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12 max-w-7xl mx-auto">
+        <div class="glass p-6 text-center hover:scale-105 transition">
+            <p class="text-gray-500 uppercase text-xs font-bold tracking-widest mb-2">Network Blocks</p>
+            <h2 class="text-4xl font-bold text-blue-400" id="blks">0</h2>
+        </div>
+        <div class="glass p-6 text-center hover:scale-105 transition">
+            <p class="text-gray-500 uppercase text-xs font-bold tracking-widest mb-2">Hash Iterations</p>
+            <h2 class="text-4xl font-bold text-purple-400" id="iters">0</h2>
+        </div>
+        <div class="glass p-6 text-center hover:scale-105 transition">
+            <p class="text-gray-500 uppercase text-xs font-bold tracking-widest mb-2">Live Miners</p>
+            <h2 class="text-4xl font-bold text-green-400" id="miners">0</h2>
+        </div>
+        <div class="glass p-6 text-center hover:scale-105 transition">
+            <p class="text-gray-500 uppercase text-xs font-bold tracking-widest mb-2">Base Reward</p>
+            <h2 class="text-4xl font-bold text-yellow-400">30 MLK</h2>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-7xl mx-auto">
+        <div class="glass p-8">
+            <h3 class="text-xl font-bold text-cyan-400 mb-6">🏆 Network Top Miners</h3>
+            <div id="lb" class="space-y-3"></div>
+        </div>
+        <div class="glass p-8">
+            <h3 class="text-xl font-bold text-blue-400 mb-6">📦 Recent Block Activity</h3>
+            <div id="rb" class="space-y-3"></div>
+        </div>
+    </div>
+
+    <script>
+        async function fetchNet() {
+            const API = `${window.location.protocol}//${window.location.hostname}:5000`;
+            let d = await (await fetch(`${API}/api/pool/stats`)).json();
+            document.getElementById('blks').innerText = d.blocks.toLocaleString();
+            document.getElementById('iters').innerText = (d.iterations/1000).toFixed(0)+"k";
+            document.getElementById('miners').innerText = d.miners;
+            
+            document.getElementById('lb').innerHTML = d.leaderboard.map((m,i)=>`
+                <div class="bg-slate-800/50 p-4 rounded-xl flex justify-between border-l-4 ${i==0?'border-yellow-400':'border-blue-500'}">
+                    <span class="font-mono text-xs text-gray-300 w-32 truncate">#${i+1} ${m[0]}</span>
+                    <span class="text-green-400 font-bold">${m[1].toFixed(2)} MLK</span>
+                </div>
+            `).join('');
+
+            document.getElementById('rb').innerHTML = d.recent.map(b=>`
+                <div class="bg-slate-800/50 p-4 rounded-xl flex justify-between items-center border border-slate-700">
+                    <span class="text-purple-400 font-bold font-mono">#${b.index}</span>
+                    <span class="bg-slate-700 text-[10px] px-2 py-1 rounded-full uppercase">${b.miner_type}</span>
+                    <span class="text-yellow-400 font-bold">+${b.block_reward.toFixed(2)}</span>
+                </div>
+            `).join('');
+        }
+        setInterval(fetchNet, 3000); fetchNet();
+    </script>
+</body>
+</html>
